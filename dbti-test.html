@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBTI — Debate Personality Test</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0a0a0f;
+    color: #e8e6f0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── COVER ─────────────────────────────────────────── */
+  #cover {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 24px;
+    position: relative;
+  }
+  #cover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 30%, rgba(0,230,180,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 35% at 80% 70%, rgba(120,80,255,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cover-badge {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #00e6b4;
+    border: 1px solid rgba(0,230,180,0.3);
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 28px;
+    display: inline-block;
+  }
+  .cover-title {
+    font-size: clamp(52px, 12vw, 96px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #ffffff 0%, #00e6b4 50%, #7b50ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .cover-sub {
+    font-size: 16px;
+    color: rgba(232,230,240,0.6);
+    margin-bottom: 8px;
+  }
+  .cover-tagline {
+    font-size: 13px;
+    color: rgba(232,230,240,0.35);
+    margin-bottom: 56px;
+    font-style: italic;
+  }
+  .dim-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    max-width: 560px;
+    width: 100%;
+    margin-bottom: 56px;
+  }
+  .dim-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px 20px;
+    text-align: left;
+  }
+  .dim-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(232,230,240,0.35);
+    margin-bottom: 6px;
+  }
+  .dim-title { font-size: 13px; font-weight: 500; color: #fff; margin-bottom: 4px; }
+  .dim-vs { font-size: 12px; color: #00e6b4; }
+  .start-btn {
+    background: linear-gradient(135deg, #00e6b4, #7b50ff);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: 16px 48px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  .start-btn:hover { transform: translateY(-2px); opacity: 0.9; }
+  .cover-footer { font-size: 11px; color: rgba(232,230,240,0.25); margin-top: 20px; }
+
+  /* ── QUIZ ───────────────────────────────────────────── */
+  #quiz { display: none; min-height: 100vh; padding: 0; }
+
+  .progress-bar-wrap {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    z-index: 100;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00e6b4, #7b50ff);
+    transition: width 0.4s ease;
+  }
+
+  .quiz-header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 28px 10px;
+    background: rgba(10,10,15,0.9);
+    backdrop-filter: blur(10px);
+    z-index: 99;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .quiz-header-left { display: flex; align-items: center; gap: 12px; }
+  .dim-chip {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(0,230,180,0.12);
+    color: #00e6b4;
+    border: 1px solid rgba(0,230,180,0.25);
+  }
+  .q-counter { font-size: 12px; color: rgba(232,230,240,0.4); }
+
+  .question-panel {
+    display: none;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 100px 24px 60px;
+    max-width: 660px;
+    margin: 0 auto;
+  }
+  .question-panel.active { display: flex; }
+
+  .q-number {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(232,230,240,0.3);
+    margin-bottom: 20px;
+    align-self: flex-start;
+  }
+  .q-text {
+    font-size: clamp(18px, 4vw, 24px);
+    font-weight: 600;
+    line-height: 1.5;
+    color: #fff;
+    margin-bottom: 40px;
+    align-self: flex-start;
+  }
+  .q-emoji {
+    font-size: 36px;
+    margin-bottom: 16px;
+    align-self: flex-start;
+  }
+
+  .options-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .option-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 18px 24px;
+    color: #e8e6f0;
+    font-size: 14px;
+    line-height: 1.5;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .option-btn:hover {
+    background: rgba(0,230,180,0.08);
+    border-color: rgba(0,230,180,0.3);
+    transform: translateX(4px);
+  }
+  .option-letter {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(232,230,240,0.5);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .option-btn.selected {
+    background: rgba(0,230,180,0.1);
+    border-color: #00e6b4;
+  }
+  .option-btn.selected .option-letter {
+    background: #00e6b4;
+    border-color: #00e6b4;
+    color: #0a0a0f;
+  }
+
+  .q-nav {
+    display: flex;
+    gap: 12px;
+    margin-top: 32px;
+    align-self: flex-end;
+  }
+  .nav-btn {
+    padding: 10px 28px;
+    border-radius: 50px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: transparent;
+    color: rgba(232,230,240,0.6);
+  }
+  .nav-btn:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
+  .nav-btn.primary {
+    background: linear-gradient(135deg, #00e6b4, #7b50ff);
+    border-color: transparent;
+    color: #fff;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .nav-btn.primary.ready { opacity: 1; pointer-events: auto; }
+
+  /* ── RESULT ─────────────────────────────────────────── */
+  #result { display: none; min-height: 100vh; }
+
+  .result-hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px;
+    text-align: center;
+    position: relative;
+  }
+  .result-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .result-hero.hidden-type::before {
+    background: radial-gradient(ellipse 70% 50% at 50% 50%, rgba(255,60,60,0.12) 0%, transparent 70%);
+  }
+  .result-hero.normal-type::before {
+    background: radial-gradient(ellipse 70% 50% at 50% 50%, rgba(0,230,180,0.08) 0%, transparent 70%);
+  }
+
+  .result-type-badge {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    display: inline-block;
+  }
+  .normal-badge { color: #00e6b4; border: 1px solid rgba(0,230,180,0.3); background: rgba(0,230,180,0.06); }
+  .hidden-badge { color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3); background: rgba(255,107,107,0.06); }
+
+  .result-code {
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+  .result-official {
+    font-size: 13px;
+    color: rgba(232,230,240,0.4);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .result-name {
+    font-size: clamp(36px, 8vw, 64px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    background: linear-gradient(135deg, #ffffff, #00e6b4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .result-name-hidden {
+    background: linear-gradient(135deg, #ff6b6b, #ffb347);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .result-cn { font-size: 22px; color: rgba(232,230,240,0.7); margin-bottom: 10px; }
+  .result-meme { font-size: 13px; color: rgba(232,230,240,0.4); font-style: italic; margin-bottom: 32px; }
+
+  .quote-box {
+    background: rgba(255,255,255,0.04);
+    border-left: 3px solid #00e6b4;
+    border-radius: 0 12px 12px 0;
+    padding: 16px 24px;
+    margin-bottom: 32px;
+    max-width: 560px;
+    text-align: left;
+  }
+  .quote-box.hidden-q { border-left-color: #ff6b6b; }
+  .quote-text { font-size: 20px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  .quote-sub { font-size: 13px; color: rgba(232,230,240,0.5); }
+
+  .desc-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 24px 28px;
+    max-width: 560px;
+    text-align: left;
+    margin-bottom: 40px;
+  }
+  .desc-box p { font-size: 14px; color: rgba(232,230,240,0.7); line-height: 1.7; }
+
+  .traits-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-width: 560px;
+    width: 100%;
+    margin-bottom: 40px;
+  }
+  .trait-item {
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: rgba(232,230,240,0.7);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .trait-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #00e6b4;
+    flex-shrink: 0;
+  }
+  .trait-dot.red { background: #ff6b6b; }
+
+  .score-section {
+    max-width: 560px;
+    width: 100%;
+    margin-bottom: 40px;
+  }
+  .score-title { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: rgba(232,230,240,0.3); margin-bottom: 16px; }
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .score-dim { font-size: 12px; font-weight: 500; color: rgba(232,230,240,0.5); width: 90px; flex-shrink: 0; }
+  .score-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.07);
+    position: relative;
+    overflow: visible;
+  }
+  .score-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #00e6b4, #7b50ff);
+    transition: width 1s ease;
+  }
+  .score-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: rgba(232,230,240,0.25);
+    margin-top: 3px;
+  }
+  .score-pct { font-size: 11px; color: rgba(232,230,240,0.4); width: 35px; text-align: right; flex-shrink: 0; }
+
+  .result-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .action-btn {
+    padding: 12px 28px;
+    border-radius: 50px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .action-primary {
+    background: linear-gradient(135deg, #00e6b4, #7b50ff);
+    border: none;
+    color: #fff;
+  }
+  .action-primary:hover { transform: translateY(-2px); opacity: 0.9; }
+  .action-secondary {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(232,230,240,0.7);
+  }
+  .action-secondary:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
+
+  /* hidden unlock animation */
+  .unlock-overlay {
+    position: fixed;
+    inset: 0;
+    background: #0a0a0f;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .unlock-overlay.show { opacity: 1; pointer-events: auto; }
+  .unlock-text {
+    font-size: 13px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #ff6b6b;
+    margin-bottom: 16px;
+    animation: pulse 1s infinite;
+  }
+  .unlock-code {
+    font-size: 72px;
+    font-weight: 800;
+    color: #fff;
+    animation: glitch 0.3s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  @keyframes glitch {
+    0% { transform: translate(0); }
+    20% { transform: translate(-2px, 1px); }
+    40% { transform: translate(2px, -1px); }
+    60% { transform: translate(-1px, 2px); }
+    80% { transform: translate(1px, -2px); }
+    100% { transform: translate(0); }
+  }
+
+  .section-divider {
+    width: 40px;
+    height: 2px;
+    background: linear-gradient(90deg, #00e6b4, transparent);
+    margin: 0 auto 40px;
+  }
+
+  @media (max-width: 500px) {
+    .dim-grid { grid-template-columns: 1fr; }
+    .traits-grid { grid-template-columns: 1fr; }
+    .result-code { font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- UNLOCK ANIMATION -->
+<div class="unlock-overlay" id="unlockOverlay">
+  <div class="unlock-text">⚠ Hidden Type Unlocked</div>
+  <div class="unlock-code" id="unlockCode">????</div>
+</div>
+
+<!-- COVER -->
+<section id="cover">
+  <div class="cover-badge">Debate Personality Index</div>
+  <div class="cover-title">DBTI</div>
+  <p class="cover-sub">你到底是哪种辩手？</p>
+  <p class="cover-tagline">Find out in 18 questions — if you dare.</p>
+
+  <div class="dim-grid">
+    <div class="dim-card">
+      <div class="dim-label">Dimension 1</div>
+      <div class="dim-title">对抗取向</div>
+      <div class="dim-vs">🔥 Firestarter vs Schemer 🎯</div>
+    </div>
+    <div class="dim-card">
+      <div class="dim-label">Dimension 2</div>
+      <div class="dim-title">备赛动态</div>
+      <div class="dim-vs">💪 Grinder vs Chaos 🌀</div>
+    </div>
+    <div class="dim-card">
+      <div class="dim-label">Dimension 3</div>
+      <div class="dim-title">场上存在感</div>
+      <div class="dim-vs">⚡ Vanguard vs Mirage 👻</div>
+    </div>
+    <div class="dim-card">
+      <div class="dim-label">Dimension 4</div>
+      <div class="dim-title">认知表达偏好</div>
+      <div class="dim-vs">🎭 Performer vs Analyzer 🔬</div>
+    </div>
+  </div>
+
+  <button class="start-btn" onclick="startQuiz()">开始测试 →</button>
+  <p class="cover-footer">18 questions · 16 regular types · 8 hidden types · results in ~5 min</p>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+  <div class="quiz-header">
+    <div class="quiz-header-left">
+      <span class="dim-chip" id="currentDimChip">Dim 1</span>
+      <span class="q-counter" id="qCounter">Q1 / 18</span>
+    </div>
+    <button class="nav-btn" onclick="restartTest()" style="padding:6px 16px;font-size:12px;">← 重新开始</button>
+  </div>
+  <div id="questionsContainer"></div>
+</section>
+
+<!-- RESULT -->
+<section id="result">
+  <div class="result-hero" id="resultHero">
+    <div id="resultBadge" class="result-type-badge normal-badge">Your DBTI Type</div>
+    <div class="result-code" id="resultCode">FGVP</div>
+    <div class="result-official" id="resultOfficial">The Warhorse</div>
+    <div class="result-name" id="resultName">Ironman</div>
+    <div class="result-cn" id="resultCn">钢铁侠/赛场永动机</div>
+    <div class="result-meme" id="resultMeme">"One more round."</div>
+
+    <div class="quote-box" id="quoteBox">
+      <div class="quote-text" id="quoteText">"One more round."</div>
+      <div class="quote-sub" id="quoteSub">Your signature line</div>
+    </div>
+
+    <div class="desc-box">
+      <p id="resultDesc">A high-output debater who survives through relentless execution and sheer competitive endurance.</p>
+    </div>
+
+    <div class="traits-grid" id="traitsGrid"></div>
+
+    <div class="score-section">
+      <div class="score-title">Your dimension scores</div>
+      <div id="scoresDisplay"></div>
+    </div>
+
+    <div class="result-actions">
+      <button class="action-btn action-primary" onclick="shareResult()">分享结果 ↗</button>
+      <button class="action-btn action-secondary" onclick="restartTest()">再测一次</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+
+const QUESTIONS = [
+  // DIM 1: F vs S (Firestarter vs Schemer) — 对抗取向
+  {
+    dim: 'FS', toward: 'F',
+    emoji: '⚔️',
+    text: '对手刚开口说完第一句话，你的第一反应是？',
+    options: [
+      { text: '直接抢POI打断——我已经找到漏洞了', score: 'F' },
+      { text: '默默记下来，等最致命的时机再出手', score: 'S' },
+      { text: '掏出笔记本，开始标注对方的逻辑链', score: 'S' },
+      { text: '先给对方一个压迫性的眼神，气场拉满', score: 'F' },
+    ]
+  },
+  {
+    dim: 'FS', toward: 'S',
+    emoji: '🎯',
+    text: '你认为辩论中最爽的时刻是？',
+    options: [
+      { text: '一句话让对方当场说不出话来', score: 'F' },
+      { text: '我的一个问题让对方整套论证自我崩塌', score: 'S' },
+      { text: '提前设好的陷阱，对方一步一步踩进去', score: 'S' },
+      { text: '气势上从头到尾把对手压着打', score: 'F' },
+    ]
+  },
+  {
+    dim: 'FS', toward: 'F',
+    emoji: '🔥',
+    text: '有人在场上说了一个你觉得离谱到极点的论点，你会怎么做？',
+    options: [
+      { text: '当场拆解，声音可以稍微大一点', score: 'F' },
+      { text: '微微一笑，等下一轮用他自己的话反杀', score: 'S' },
+      { text: '转头跟队友传纸条：你看到这个了吗？', score: 'S' },
+      { text: '台下已经在思考怎么让这个论点变成全场笑话', score: 'F' },
+    ]
+  },
+  {
+    dim: 'FS', toward: 'S',
+    emoji: '🃏',
+    text: '你更像哪种战士？',
+    options: [
+      { text: '骑兵——冲在最前，速度就是武器', score: 'F' },
+      { text: '狙击手——埋伏好，一发入魂', score: 'S' },
+      { text: '弓手——不断消耗，等对方精力耗尽', score: 'S' },
+      { text: '重步兵——正面硬推，气势不允许退让', score: 'F' },
+    ]
+  },
+  {
+    dim: 'FS', toward: 'F',
+    emoji: '💢',
+    text: '赛后复盘，你最常说的一句话是？',
+    options: [
+      { text: '我就应该当场打掉他那个点！', score: 'F' },
+      { text: '第三轮那个反问其实可以再狠一点', score: 'S' },
+      { text: '整体局势控制得不错，但细节可以更精密', score: 'S' },
+      { text: '我感觉我今天火力还不够', score: 'F' },
+    ]
+  },
+
+  // DIM 2: G vs C (Grinder vs Chaos) — 备赛动态
+  {
+    dim: 'GC', toward: 'G',
+    emoji: '📚',
+    text: '距离比赛还有一周，你在干嘛？',
+    options: [
+      { text: '已经把对方可能立的每条论点都写成反驳稿了', score: 'G' },
+      { text: '看了三个相关纪录片，找了五篇论文，准备找论文', score: 'G' },
+      { text: '想了想，觉得临场发挥才是真实力', score: 'C' },
+      { text: '参加了两场其他比赛热热身，顺便当prep', score: 'C' },
+    ]
+  },
+  {
+    dim: 'GC', toward: 'G',
+    emoji: '🕐',
+    text: '比赛当天，赛前30分钟，你在哪？',
+    options: [
+      { text: '在角落把笔记看第三遍', score: 'G' },
+      { text: '在卫生间深呼吸但脑子里还在过论证', score: 'G' },
+      { text: '在找队友聊天解压，聊着聊着突然想到新论点', score: 'C' },
+      { text: '刚到。', score: 'C' },
+    ]
+  },
+  {
+    dim: 'GC', toward: 'C',
+    emoji: '📋',
+    text: '你的prep卡片/笔记是什么状态？',
+    options: [
+      { text: '颜色标注、分类整理、随时可查', score: 'G' },
+      { text: '内容很多，但要找某一条需要一点时间', score: 'G' },
+      { text: '有几张关键卡，其他靠脑子', score: 'C' },
+      { text: '我凭记忆比赛的，卡片是给别人看的', score: 'C' },
+    ]
+  },
+  {
+    dim: 'GC', toward: 'G',
+    emoji: '⏱️',
+    text: '你怎么看待"即兴反应"这件事？',
+    options: [
+      { text: '即兴是没有充分prep的借口', score: 'G' },
+      { text: '好的即兴=大量prep打下的基础', score: 'G' },
+      { text: '即兴才是辩论最迷人的地方', score: 'C' },
+      { text: '我只信即兴，prep让我反应变慢', score: 'C' },
+    ]
+  },
+
+  // DIM 3: V vs M (Vanguard vs Mirage) — 场上存在感
+  {
+    dim: 'VM', toward: 'V',
+    emoji: '🎤',
+    text: '上台前你的心理状态是？',
+    options: [
+      { text: '血脉偾张，上去就是全力以赴', score: 'V' },
+      { text: '专注冷静，把这个看成一场手术', score: 'M' },
+      { text: '有一种神秘的平静，知道自己会赢', score: 'M' },
+      { text: '想着等下怎么用发言炸场，已经在构想了', score: 'V' },
+    ]
+  },
+  {
+    dim: 'VM', toward: 'M',
+    emoji: '👁️',
+    text: '评委在场，你更倾向于？',
+    options: [
+      { text: '直接面向评委展示，我的逻辑就是为他们准备的', score: 'V' },
+      { text: '先用发言迷惑对手，评委自己会看到我的布局', score: 'M' },
+      { text: '让对手先以为我很弱，等最后一击让评委记住我', score: 'M' },
+      { text: '全场最强气场，让评委感受到——我来了', score: 'V' },
+    ]
+  },
+  {
+    dim: 'VM', toward: 'V',
+    emoji: '🌊',
+    text: '在紧张的round里，你的存在感是？',
+    options: [
+      { text: '在场——大家都知道我在发力', score: 'V' },
+      { text: '在场——但对手不知道我在哪个方向攻', score: 'M' },
+      { text: '不在场——直到我需要出现的那一刻', score: 'M' },
+      { text: '一直在，压得对手喘不过气', score: 'V' },
+    ]
+  },
+  {
+    dim: 'VM', toward: 'M',
+    emoji: '🪞',
+    text: '你希望对手如何描述你？',
+    options: [
+      { text: '"他上来就把我打蒙了"', score: 'V' },
+      { text: '"我以为我在赢，结果发现早就输了"', score: 'M' },
+      { text: '"不知道他在想什么，但最后总是赢"', score: 'M' },
+      { text: '"和他辩就是一直在防守"', score: 'V' },
+    ]
+  },
+
+  // DIM 4: P vs A (Performer vs Analyzer) — 认知表达偏好
+  {
+    dim: 'PA', toward: 'P',
+    emoji: '🎭',
+    text: '打出一个精彩发言之后，你最在意的是？',
+    options: [
+      { text: '台下有没有人点头甚至小声叫好', score: 'P' },
+      { text: '逻辑链条有没有在评委脑中留下清晰印记', score: 'A' },
+      { text: '这句话有没有成为全场最被记住的金句', score: 'P' },
+      { text: '对手有没有被这个论证彻底堵死了', score: 'A' },
+    ]
+  },
+  {
+    dim: 'PA', toward: 'A',
+    emoji: '🔬',
+    text: '构建一个论点时，你从哪里出发？',
+    options: [
+      { text: '先找一个让人眼前一亮的表达角度', score: 'P' },
+      { text: '先建好逻辑骨架，再考虑怎么表达', score: 'A' },
+      { text: '先看有什么数据/案例，再想框架', score: 'A' },
+      { text: '想象我站在台上说出这句话时的效果', score: 'P' },
+    ]
+  },
+  {
+    dim: 'PA', toward: 'P',
+    emoji: '📊',
+    text: '你更喜欢哪种赢法？',
+    options: [
+      { text: '用一句话让全场都觉得"赢了就是赢了"', score: 'P' },
+      { text: '用缜密的逻辑让评委没法给对手更高分', score: 'A' },
+      { text: '把对手的每一条论点一一拆解到支离破碎', score: 'A' },
+      { text: '发言结束全场静默两秒，然后是掌声', score: 'P' },
+    ]
+  },
+  {
+    dim: 'PA', toward: 'A',
+    emoji: '🧠',
+    text: '有人说"辩论是表演"，你的反应？',
+    options: [
+      { text: '对，好的辩手就是最好的演员加思想家', score: 'P' },
+      { text: '辩论是逻辑博弈，表演是副产品', score: 'A' },
+      { text: '表演是工具，但赢靠的是论证质量', score: 'A' },
+      { text: '如果表演能影响评委，为什么不呢？', score: 'P' },
+    ]
+  },
+];
+
+// ═══════════════════════════════════════════════
+// 16 REGULAR TYPES
+// ═══════════════════════════════════════════════
+const REGULAR_TYPES = {
+  FGVP: {
+    code: 'FGVP', official: 'The Warhorse', meme: 'Ironman', cn: '钢铁侠/赛场永动机',
+    quote: '"One more round."',
+    desc: 'A high-output debater who survives through relentless execution and sheer competitive endurance. 永远在线，一周打三个赛，prep量像军工厂。',
+    traits: ['高强度备赛从不缺席', '比赛越多越亢奋', '场上存在感极强', 'prep量压制全队']
+  },
+  FGVA: {
+    code: 'FGVA', official: 'Flow Commander', meme: 'Flow Commander', cn: '流程指挥官',
+    quote: '"It didn\'t weigh."',
+    desc: 'A strategic flow architect who turns arguments into structured impact calculations. flow比人生重要，weighing obsession，summary像法庭结案。',
+    traits: ['对flow有宗教般执着', '永远在做impact比较', '表达精确克制', '逻辑骨架完美']
+  },
+  FGMP: {
+    code: 'FGMP', official: 'Spotlight Fighter', meme: 'Anime Protagonist', cn: '热血主角',
+    quote: '"Main character energy."',
+    desc: 'A speaker who performs every round as if the spotlight was always meant to find them. 发言自带BGM，极度擅长升华，喜欢高燃结尾。',
+    traits: ['发言有电影感', '擅长情感升华', '台风充满感染力', '金句信手拈来']
+  },
+  FGMA: {
+    code: 'FGMA', official: 'Debate Monk', meme: 'Debate Monk', cn: '辩论大师',
+    quote: '"Back to mechanism."',
+    desc: 'A composed thinker who dissects weaknesses through calm and precise analytical depth. 永远平静，逻辑丝滑，像隐世高人。',
+    traits: ['绝不情绪化', '逻辑拆解精准', '气定神闲压全场', '机制分析一绝']
+  },
+  FCVP: {
+    code: 'FCVP', official: 'Pressure Speaker', meme: 'The Screamer', cn: '人形扩音器',
+    quote: '"Mic was afraid."',
+    desc: 'A high-pressure speaker who dominates rooms through volume, urgency, and forceful engagement. 气势压制，POI战神，麦克风星。',
+    traits: ['声线自带压迫感', 'POI出手又狠又准', '临场反应极快', '对手最不想遇到的人']
+  },
+  FCVA: {
+    code: 'FCVA', official: 'Tempo Controller', meme: 'Timekeeper', cn: '行走的计时器',
+    quote: '"We still have 12 seconds—use them well."',
+    desc: 'A debater who controls the rhythm of the round as if time itself is a strategic resource. 精确到秒，timer本体，永远提醒时间。',
+    traits: ['时间管理强迫症', '节奏控制是武器', '不会给对手喘息机会', '永远知道剩多少秒']
+  },
+  FCMP: {
+    code: 'FCMP', official: 'Wildcard Improviser', meme: 'Wide Faker', cn: '狡猾的宽粉',
+    quote: '"No prep. Still right."',
+    desc: 'A volatile improviser who appears unprepared but consistently reshapes rounds in real time. 赛前不会，round里突然封神，神之一句制造机。',
+    traits: ['即兴反应逆天', '越危险越清醒', '总能创造高光时刻', '队友的心脏病来源']
+  },
+  FCMA: {
+    code: 'FCMA', official: 'Abstract Strategist', meme: 'Philosopher', cn: '哲学家',
+    quote: '"This is philosophy."',
+    desc: 'An abstract thinker who reframes debates through conceptual and philosophical interpretation. 价值分析停不下来，越讲越抽象，有自己的宇宙。',
+    traits: ['思维维度高于常人', '喜欢reframe整场辩题', '队友有时跟不上', '但评委总被折服']
+  },
+  SGVP: {
+    code: 'SGVP', official: 'Shark', meme: 'Shark', cn: '鲨鱼',
+    quote: '"Argument deleted."',
+    desc: 'A precision attacker who hunts weaknesses and converts them into decisive clashes. 专抓漏洞，喜欢处刑，attack drop成瘾。',
+    traits: ['找漏洞嗅觉极准', '每次attack必留痕', '对手一滴血都逃不了', '场上最危险的存在']
+  },
+  SGVA: {
+    code: 'SGVA', official: 'Frame Lawyer', meme: 'Definition Police', cn: '定义警察',
+    quote: '"Define it."',
+    desc: 'A rule-focused debater who enforces definitions and structure as the foundation of argumentation. definitions至上，framework洁癖，characterization狂热。',
+    traits: ['定义不清绝不开始', '框架是一切的基础', '对模糊概念零容忍', '辩题理解深度第一']
+  },
+  SGMP: {
+    code: 'SGMP', official: 'Mind Gamer', meme: 'Mind Gamer', cn: '阴阳师',
+    quote: '"I already knew."',
+    desc: 'A psychological strategist who wins rounds by subtly reshaping perception and framing. 表面礼貌，实际险恶，frame hijack大师。',
+    traits: ['心理战术一流', '表面友善实则致命', '对手不知道输在哪', '每步棋都是陷阱']
+  },
+  SGMA: {
+    code: 'SGMA', official: 'Supreme Court', meme: 'Supreme Court', cn: '最高法院',
+    quote: '"Case closed."',
+    desc: 'A judicial-style speaker who approaches debates as if delivering final authoritative rulings. 发言像判决书，权威感极强，永远慢悠悠。',
+    traits: ['发言自带法庭感', '权威性无可置疑', '每句话都像定论', '对手感觉在受审']
+  },
+  SCVP: {
+    code: 'SCVP', official: 'Underdog Strategist', meme: 'The Victim', cn: '都是水裁',
+    quote: '"Panel says no."',
+    desc: 'A resilient competitor who often attributes outcomes to structure, panels, or external factors. panel PTSD，pairing焦虑，输了先看裁判名字。',
+    traits: ['对赛制有独特见解', '经历铸就韧性', '抗压能力超强', '永远有理由继续打']
+  },
+  SCVA: {
+    code: 'SCVA', official: 'Evidence Architect', meme: 'Spreadsheet Goblin', cn: '表格地精',
+    quote: '"Check the sheet."',
+    desc: 'A system-oriented organizer who builds debates through structured evidence architecture. 数据整理狂，tabroom观察员，spreadsheet成精。',
+    traits: ['数据管理变态级别', '每场比赛都有记录', '队伍后勤全靠他', '找不到资料找他']
+  },
+  SCMP: {
+    code: 'SCMP', official: 'Prep Vampire', meme: 'Prep Vampire', cn: '备赛吸血鬼',
+    quote: '"Started at 2AM."',
+    desc: 'A late-stage strategist who thrives under pressure and last-minute cognitive bursts. 半夜出现，到处收集case，凌晨最活跃。',
+    traits: ['深夜是最佳状态', '截止日期前最高效', 'prep量惊人但凌乱', '队友又爱又怕']
+  },
+  SCMA: {
+    code: 'SCMA', official: 'Oracle', meme: 'Oracle', cn: '神谕者',
+    quote: '"You already know how this ends."',
+    desc: 'A high-clarity speaker who delivers arguments with almost predictive-level insight and coherence. 气场至上，永远从容，一开口全场安静。',
+    traits: ['开场就定好基调', '永远看起来早就知道', '结论比过程更有力', '让人觉得"他早知道了"']
+  }
+};
+
+// ═══════════════════════════════════════════════
+// 8 HIDDEN TYPES (triggered by 100% extreme score)
+// ═══════════════════════════════════════════════
+const HIDDEN_TYPES = {
+  // 100% F (Firestarter)
+  'F100': {
+    code: '???', official: 'The Rapper', meme: 'The Rapper', cn: '说唱艺术家',
+    quote: '"My case is built tighter, my data is bigger."',
+    desc: 'A high-velocity, aggressive debater who fires arguments at 200 mph to completely overwhelm the opposition. 语速200码，人形加特林，其实只是一个Rapper。',
+    traits: ['语速极限挑战物理', '每句话都是攻击', '对手根本来不及反应', '观众听完需要吸氧'],
+    unlockCondition: '100% Firestarter'
+  },
+  // 100% S (Schemer)
+  'S100': {
+    code: '???', official: 'X-man', meme: 'X-man', cn: '拒绝侠',
+    quote: '"POI? No thanks."',
+    desc: 'A debater who declines every single POI. 平等地拒绝每一个POI，对不起，您的质询已被系统自动拦截。',
+    traits: ['POI拒绝率100%', '有完整拒绝话术库', '从不被打断', '对手已经放弃递POI'],
+    unlockCondition: '100% Schemer'
+  },
+  // 100% G (Grinder)
+  'G100': {
+    code: '???', official: 'The Source Hunter', meme: 'Source猎人', cn: 'Source猎人',
+    quote: '"According to....."',
+    desc: 'An evidence-driven debater who constantly quotes studies and data to back up every single argument. 每句话3个Source，不是在找Source，就是在找Source的路上。',
+    traits: ['Source数量超过论点数量', '论文是最好的朋友', '数据库永远打开着', '说话必须有引用'],
+    unlockCondition: '100% Grinder'
+  },
+  // 100% C (Chaos)
+  'C100': {
+    code: '???', official: 'The Hoarder', meme: '松鼠', cn: '松鼠',
+    quote: '"Where is my card?"',
+    desc: 'A debater who preps a ton, finds none, improvises everything — and says "let\'s save it for next time". prep量是别人的5倍，但场上总是找不到想用的那张纸。',
+    traits: ['prep量惊人但完全混乱', '最好的material从不出现', '即兴能力被迫超神', '赛后总说"下次一定用到"'],
+    unlockCondition: '100% Chaos'
+  },
+  // 100% V (Vanguard)
+  'V100': {
+    code: '???', official: 'The Post-Round Judge', meme: '野生主裁', cn: '野生主裁',
+    quote: '"Let\'s recap."',
+    desc: 'A debater who reconstructs the completed round to review every clash, logical flow, and missed argument with their team. 比赛一结束就切换身份，带着队友复盘，给队友、对手甚至真正的裁判打分。',
+    traits: ['比赛结束等于开始复盘', '每个clash都有记忆', '对裁判结果有自己意见', '队友最爱也最怕的人'],
+    unlockCondition: '100% Vanguard'
+  },
+  // 100% M (Mirage)
+  'M100': {
+    code: '???', official: 'The Wildcard', meme: '全能战士', cn: '全能战士',
+    quote: '"I got this."',
+    desc: 'A debater who easily adapts to any role on the team. 六边形战士，哪个辩位都能上，全队定心丸。',
+    traits: ['任何辩位都能胜任', '永远是最后的备选', '从不说自己不会', '队伍崩了靠他撑着'],
+    unlockCondition: '100% Mirage'
+  },
+  // 100% P (Performer)
+  'P100': {
+    code: '???', official: 'The Punchline Poet', meme: '金句诗人', cn: '金句诗人',
+    quote: '"You\'ll forget my case. You won\'t forget that line."',
+    desc: 'A debater who constantly delivers iconic lines that stick in everyone\'s mind. 语言艺术大师，金句频出，比起输赢，更重要的是金句流传。',
+    traits: ['每场比赛至少三个金句', '台下疯狂截图', '论证可能一般但台词一流', '多年后还有人引用他的话'],
+    unlockCondition: '100% Performer'
+  },
+  // 100% A (Analyzer)
+  'A100': {
+    code: '???', official: 'The Idealist', meme: '纯爱战神', cn: '纯爱战神',
+    quote: '"Some things are beyond cost-benefit."',
+    desc: 'A debater who fights with pure love, making the opponents look like bad guys. 理想主义者，Love & Peace，让对手秒变反派。',
+    traits: ['价值观高于一切策略', '让对手显得不讲人情', '有感召力的发言风格', '赢了靠道德高地，输了说理想无价'],
+    unlockCondition: '100% Analyzer'
+  }
+};
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let answers = {};
+let currentQ = 0;
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+function buildQuiz() {
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+  QUESTIONS.forEach((q, i) => {
+    const panel = document.createElement('div');
+    panel.className = 'question-panel' + (i === 0 ? ' active' : '');
+    panel.id = 'qpanel-' + i;
+
+    const dimLabels = { FS: 'Dim 1 · 对抗取向', GC: 'Dim 2 · 备赛动态', VM: 'Dim 3 · 场上存在感', PA: 'Dim 4 · 认知表达' };
+
+    panel.innerHTML = `
+      <div class="q-number">${dimLabels[q.dim]} · Q${i+1} of ${QUESTIONS.length}</div>
+      <div class="q-emoji">${q.emoji}</div>
+      <div class="q-text">${q.text}</div>
+      <div class="options-list" id="opts-${i}">
+        ${q.options.map((o, j) => `
+          <button class="option-btn" onclick="selectOption(${i}, ${j}, '${o.score}')" id="opt-${i}-${j}">
+            <span class="option-letter">${String.fromCharCode(65+j)}</span>
+            <span>${o.text}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="q-nav">
+        ${i > 0 ? `<button class="nav-btn" onclick="goTo(${i-1})">← 上一题</button>` : ''}
+        <button class="nav-btn primary" id="next-${i}" onclick="${i < QUESTIONS.length-1 ? 'goTo('+(i+1)+')' : 'showResult()'}">
+          ${i < QUESTIONS.length-1 ? '下一题 →' : '查看结果 ✦'}
+        </button>
+      </div>
+    `;
+    container.appendChild(panel);
+  });
+}
+
+function startQuiz() {
+  answers = {};
+  currentQ = 0;
+  document.getElementById('cover').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+  buildQuiz();
+  updateHeader(0);
+  updateProgress(0);
+}
+
+function selectOption(qIdx, optIdx, score) {
+  answers[qIdx] = { optIdx, score };
+  // visual update
+  const opts = document.querySelectorAll(`#opts-${qIdx} .option-btn`);
+  opts.forEach(b => b.classList.remove('selected'));
+  document.getElementById(`opt-${qIdx}-${optIdx}`).classList.add('selected');
+  // enable next
+  const nextBtn = document.getElementById(`next-${qIdx}`);
+  nextBtn.classList.add('ready');
+}
+
+function goTo(idx) {
+  document.querySelector('.question-panel.active')?.classList.remove('active');
+  document.getElementById('qpanel-' + idx).classList.add('active');
+  currentQ = idx;
+  updateHeader(idx);
+  updateProgress(idx);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateHeader(idx) {
+  const dimMap = { FS: 'Dim 1 · 对抗', GC: 'Dim 2 · 备赛', VM: 'Dim 3 · 存在感', PA: 'Dim 4 · 认知' };
+  document.getElementById('currentDimChip').textContent = dimMap[QUESTIONS[idx].dim];
+  document.getElementById('qCounter').textContent = `Q${idx+1} / ${QUESTIONS.length}`;
+}
+
+function updateProgress(idx) {
+  const pct = ((idx) / QUESTIONS.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+// ═══════════════════════════════════════════════
+// SCORING
+// ═══════════════════════════════════════════════
+function calcScores() {
+  let F=0, S=0, G=0, C=0, V=0, M=0, P=0, A=0;
+  const dimCounts = { FS: 0, GC: 0, VM: 0, PA: 0 };
+  const dimTotals = { F:0, S:0, G:0, C:0, V:0, M:0, P:0, A:0 };
+
+  Object.values(answers).forEach((a, i) => {
+    const q = QUESTIONS[i];
+    dimCounts[q.dim]++;
+    switch(a.score) {
+      case 'F': F++; break; case 'S': S++; break;
+      case 'G': G++; break; case 'C': C++; break;
+      case 'V': V++; break; case 'M': M++; break;
+      case 'P': P++; break; case 'A': A++; break;
+    }
+  });
+
+  // Per-dim totals
+  const fsDim = QUESTIONS.filter(q=>q.dim==='FS').length;
+  const gcDim = QUESTIONS.filter(q=>q.dim==='GC').length;
+  const vmDim = QUESTIONS.filter(q=>q.dim==='VM').length;
+  const paDim = QUESTIONS.filter(q=>q.dim==='PA').length;
+
+  return {
+    F, S, G, C, V, M, P, A,
+    fsDim, gcDim, vmDim, paDim,
+    FpctOfFS: fsDim ? F/fsDim : 0,
+    SpctOfFS: fsDim ? S/fsDim : 0,
+    GpctOfGC: gcDim ? G/gcDim : 0,
+    CpctOfGC: gcDim ? C/gcDim : 0,
+    VpctOfVM: vmDim ? V/vmDim : 0,
+    MpctOfVM: vmDim ? M/vmDim : 0,
+    PpctOfPA: paDim ? P/paDim : 0,
+    ApctOfPA: paDim ? A/paDim : 0,
+  };
+}
+
+function getType(scores) {
+  // Check for 100% extreme → hidden type
+  if (scores.FpctOfFS === 1) return { hidden: true, key: 'F100' };
+  if (scores.SpctOfFS === 1) return { hidden: true, key: 'S100' };
+  if (scores.GpctOfGC === 1) return { hidden: true, key: 'G100' };
+  if (scores.CpctOfGC === 1) return { hidden: true, key: 'C100' };
+  if (scores.VpctOfVM === 1) return { hidden: true, key: 'V100' };
+  if (scores.MpctOfVM === 1) return { hidden: true, key: 'M100' };
+  if (scores.PpctOfPA === 1) return { hidden: true, key: 'P100' };
+  if (scores.ApctOfPA === 1) return { hidden: true, key: 'A100' };
+
+  // Normal 4-letter code
+  const dim1 = scores.F >= scores.S ? 'F' : 'S';
+  const dim2 = scores.G >= scores.C ? 'G' : 'C';
+  const dim3 = scores.V >= scores.M ? 'V' : 'M';
+  const dim4 = scores.P >= scores.A ? 'P' : 'A';
+  return { hidden: false, key: dim1+dim2+dim3+dim4 };
+}
+
+// ═══════════════════════════════════════════════
+// RESULT
+// ═══════════════════════════════════════════════
+function showResult() {
+  // check all answered
+  const unanswered = QUESTIONS.filter((_, i) => answers[i] === undefined);
+  if (unanswered.length > 0) {
+    const firstUnanswered = QUESTIONS.findIndex((_, i) => answers[i] === undefined);
+    alert(`还有 ${unanswered.length} 题没答哦！先把第 ${firstUnanswered+1} 题答完～`);
+    goTo(firstUnanswered);
+    return;
+  }
+
+  const scores = calcScores();
+  const typeResult = getType(scores);
+
+  if (typeResult.hidden) {
+    playUnlockAnimation(typeResult.key, scores);
+  } else {
+    renderResult(REGULAR_TYPES[typeResult.key], false, scores);
+  }
+}
+
+function playUnlockAnimation(key, scores) {
+  const overlay = document.getElementById('unlockOverlay');
+  const codeEl = document.getElementById('unlockCode');
+  const type = HIDDEN_TYPES[key];
+  codeEl.textContent = type.official;
+  overlay.classList.add('show');
+  setTimeout(() => {
+    overlay.classList.remove('show');
+    renderResult(type, true, scores);
+  }, 2800);
+}
+
+function renderResult(type, isHidden, scores) {
+  document.getElementById('quiz').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+
+  const hero = document.getElementById('resultHero');
+  hero.className = 'result-hero ' + (isHidden ? 'hidden-type' : 'normal-type');
+
+  const badge = document.getElementById('resultBadge');
+  badge.className = 'result-type-badge ' + (isHidden ? 'hidden-badge' : 'normal-badge');
+  badge.textContent = isHidden ? '⚠ Hidden Type Unlocked' : 'Your DBTI Type';
+
+  document.getElementById('resultCode').textContent = type.code;
+  document.getElementById('resultOfficial').textContent = type.official;
+
+  const nameEl = document.getElementById('resultName');
+  nameEl.textContent = type.meme;
+  nameEl.className = 'result-name' + (isHidden ? ' result-name-hidden' : '');
+
+  document.getElementById('resultCn').textContent = type.cn;
+  document.getElementById('resultMeme').textContent = type.quote;
+
+  const qBox = document.getElementById('quoteBox');
+  qBox.className = 'quote-box' + (isHidden ? ' hidden-q' : '');
+  document.getElementById('quoteText').textContent = type.quote;
+  document.getElementById('quoteSub').textContent = isHidden ? '你的隐藏人格专属台词' : 'Your signature line';
+
+  document.getElementById('resultDesc').textContent = type.desc;
+
+  // traits
+  const traitsGrid = document.getElementById('traitsGrid');
+  traitsGrid.innerHTML = type.traits.map(t => `
+    <div class="trait-item">
+      <div class="trait-dot ${isHidden ? 'red' : ''}"></div>
+      <span>${t}</span>
+    </div>
+  `).join('');
+
+  // scores
+  const scoresDisplay = document.getElementById('scoresDisplay');
+  const dimData = [
+    { label: 'F vs S', leftLabel: 'Firestarter', rightLabel: 'Schemer', leftPct: scores.FpctOfFS, leftScore: scores.F, rightScore: scores.S, total: scores.fsDim },
+    { label: 'G vs C', leftLabel: 'Grinder', rightLabel: 'Chaos', leftPct: scores.GpctOfGC, leftScore: scores.G, rightScore: scores.C, total: scores.gcDim },
+    { label: 'V vs M', leftLabel: 'Vanguard', rightLabel: 'Mirage', leftPct: scores.VpctOfVM, leftScore: scores.V, rightScore: scores.M, total: scores.vmDim },
+    { label: 'P vs A', leftLabel: 'Performer', rightLabel: 'Analyzer', leftPct: scores.PpctOfPA, leftScore: scores.P, rightScore: scores.A, total: scores.paDim },
+  ];
+  scoresDisplay.innerHTML = dimData.map(d => `
+    <div class="score-row">
+      <div class="score-dim">${d.label}</div>
+      <div style="flex:1">
+        <div class="score-track">
+          <div class="score-fill" style="width: ${d.leftPct*100}%"></div>
+        </div>
+        <div class="score-labels">
+          <span>${d.leftLabel} (${d.leftScore}/${d.total})</span>
+          <span>${d.rightLabel} (${d.rightScore}/${d.total})</span>
+        </div>
+      </div>
+      <div class="score-pct">${Math.round(d.leftPct*100)}%</div>
+    </div>
+  `).join('');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateProgress(QUESTIONS.length);
+}
+
+function restartTest() {
+  answers = {};
+  currentQ = 0;
+  document.getElementById('cover').style.display = 'flex';
+  document.getElementById('quiz').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  window.scrollTo({ top: 0 });
+}
+
+function shareResult() {
+  const code = document.getElementById('resultCode').textContent;
+  const name = document.getElementById('resultName').textContent;
+  const text = `我的DBTI结果是 ${code} — ${name}！快来测你的辩手人格 →`;
+  if (navigator.share) {
+    navigator.share({ title: 'DBTI测试结果', text });
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => alert('已复制到剪贴板！'));
+  }
+}
+
+// init
+document.getElementById('cover').style.display = 'flex';
+</script>
+</body>
+</html>
